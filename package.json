@@ -3,18 +3,17 @@
   "version": "1.0.0",
   "description": "",
   "main": "main.js",
-  
-
   "scripts": {
-  "test": "jest",
-  "start": "node --no-warnings main.js"
-},
+    "test": "jest",
+    "start": "node --no-warnings main.js"
+  },
   "author": "",
   "license": "ISC",
   "devDependencies": {
     "jest": "^30.5.2"
   },
   "dependencies": {
+    "express": "^5.3.0",
     "jsdom": "^24.1.3"
   }
 }

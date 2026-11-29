@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Web crawler</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;500&family=Unbounded:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #170f2e;
+    --panel: #211846;
+    --panel-2: #2b2058;
+    --ink: #f3efff;
+    --muted: #9d93c9;
+    --line: #3a2e6e;
+    --accent: #ff5fa8;
+    --on-accent: #170f2e;
+    --d0: #ffc857;
+    --d1: #ff5fa8;
+    --d2: #5ad1ff;
+    --d3: #b69cff;
+    --danger: #ff8a8a;
+    --display: "Unbounded", "Segoe UI", system-ui, sans-serif;
+    --body: "DM Sans", "Segoe UI", system-ui, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--body);
+    line-height: 1.5;
+  }
+  main { max-width: 960px; margin: 0 auto; padding: 56px 20px 90px; }
+
+  h1 {
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: clamp(2rem, 6vw, 3.4rem);
+    line-height: 1.08;
+    letter-spacing: -0.03em;
+    margin: 0 0 14px;
+  }
+  .lede { color: var(--muted); max-width: 54ch; margin: 0 0 30px; font-size: 1.05rem; }
+
+  /* ---------- input ---------- */
+  form {
+    display: flex; gap: 8px; padding: 8px;
+    background: var(--panel); border: 1.5px solid var(--line); border-radius: 18px;
+  }
+  form:focus-within { border-color: var(--accent); }
+  .field {
+    flex: 1; min-width: 0; background: transparent; border: 0; outline: 0;
+    color: var(--ink); font-family: var(--mono); font-size: 1.05rem; padding: 0 14px; height: 52px;
+  }
+  .field::placeholder { color: #6d63a0; }
+  .go {
+    font-family: var(--display); font-weight: 600; font-size: .95rem; cursor: pointer;
+    height: 52px; padding: 0 28px; border: 0; border-radius: 12px;
+    background: var(--accent); color: var(--on-accent);
+    transition: transform .12s ease;
+  }
+  .go:active { transform: scale(.97); }
+  .go.stop { background: var(--panel-2); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--line); }
+  :focus-visible { outline: 3px solid var(--d0); outline-offset: 2px; }
+  .field:focus-visible { outline: 0; }
+
+  .message { margin: 12px 4px 0; color: var(--danger); min-height: 1.5em; }
+
+  /* ---------- results ---------- */
+  .results { margin-top: 28px; }
+  .results[hidden] { display: none; }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+  .stat { background: var(--panel); border: 1.5px solid var(--line); border-radius: 14px; padding: 12px 16px; }
+  .stat b { display: block; font-family: var(--display); font-size: 1.5rem; font-weight: 600; letter-spacing: -0.02em; }
+  .stat span { color: var(--muted); font-size: .88rem; }
+  .running .stat:first-child b::after {
+    content: ""; display: inline-block; width: 9px; height: 9px; margin-left: 10px;
+    border-radius: 50%; background: var(--d0); animation: pulse 1s ease-in-out infinite; vertical-align: middle;
+  }
+  @keyframes pulse { 50% { opacity: .2; } }
+
+  .map {
+    position: relative; height: 440px; overflow: hidden;
+    background: var(--panel); border: 1.5px solid var(--line); border-radius: 20px;
+  }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .tip {
+    position: absolute; pointer-events: none; z-index: 2; display: none;
+    background: var(--ink); color: var(--bg); border-radius: 10px; padding: 8px 12px;
+    font-family: var(--mono); font-size: .82rem; max-width: 280px; word-break: break-all;
+  }
+  .tip b { font-family: var(--body); font-weight: 700; display: block; margin-top: 2px; }
+  .legend {
+    position: absolute; left: 16px; bottom: 14px; display: flex; flex-wrap: wrap; gap: 6px 16px;
+    font-size: .82rem; color: var(--muted); pointer-events: none;
+  }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+  .hint { position: absolute; right: 16px; bottom: 14px; font-size: .82rem; color: var(--muted); pointer-events: none; }
+
+  .list-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin: 26px 0 10px; }
+  .list-head h2 { margin: 0; font-family: var(--display); font-size: 1.05rem; font-weight: 600; }
+  .tools { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tools input, .tools button {
+    height: 38px; border-radius: 10px; border: 1.5px solid var(--line);
+    background: var(--panel); color: var(--ink); font-family: var(--body); font-size: .9rem; padding: 0 14px;
+  }
+  .tools input { font-family: var(--mono); font-size: .85rem; width: 180px; }
+  .tools button { cursor: pointer; }
+  .tools button[aria-pressed="true"] { background: var(--panel-2); border-color: var(--accent); }
+  .tools button:disabled { opacity: .4; cursor: default; }
+
+  ul { list-style: none; margin: 0; padding: 0; border: 1.5px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--panel); }
+  li {
+    display: grid; grid-template-columns: 12px minmax(0, 1fr) 150px 48px; gap: 14px; align-items: center;
+    padding: 11px 16px; border-bottom: 1px solid var(--line);
+  }
+  li:last-child { border-bottom: 0; }
+  li.hot { background: var(--panel-2); }
+  .pip { width: 10px; height: 10px; border-radius: 50%; }
+  .path { font-family: var(--mono); font-size: .88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .track { height: 6px; background: var(--bg); border-radius: 3px; overflow: hidden; }
+  .fill { height: 100%; border-radius: 3px; }
+  .count { font-family: var(--mono); text-align: right; font-weight: 500; }
+  .empty { display: block; padding: 24px 16px; color: var(--muted); }
+  .note { color: var(--muted); font-size: .9rem; margin: 12px 4px 0; }
+
+  @media (max-width: 640px) {
+    form { flex-direction: column; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .map { height: 360px; }
+    li { grid-template-columns: 12px minmax(0, 1fr) 44px; }
+    .track, .hint { display: none; }
+    .tools input { width: 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) { .running .stat:first-child b::after { animation: none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Crawl a website</h1>
+  <p class="lede">Enter a site address. The crawler follows every link on that domain, and each page appears below as a bubble that grows with the number of links pointing to it.</p>
+
+  <form id="form" novalidate>
+    <input class="field" id="url" type="text" inputmode="url" autocomplete="off" spellcheck="false"
+           placeholder="https://wagslane.dev" aria-label="Website address" autofocus>
+    <button class="go" id="go" type="submit">Start crawl</button>
+  </form>
+  <p class="message" id="message" role="alert"></p>
+
+  <section class="results" id="results" hidden>
+    <div class="stats" id="stats">
+      <div class="stat"><b id="sPages">0</b><span>pages found</span></div>
+      <div class="stat"><b id="sLinks">0</b><span>links counted</span></div>
+      <div class="stat"><b id="sDepth">0</b><span>levels deep</span></div>
+      <div class="stat"><b id="sTime">0s</b><span>elapsed</span></div>
+    </div>
+
+    <div class="map" id="map">
+      <canvas id="canvas" aria-label="Bubble map of crawled pages. Larger bubbles are linked more often."></canvas>
+      <div class="tip" id="tip"></div>
+      <div class="legend">
+        <span><i style="background:var(--d0)"></i>Home</span>
+        <span><i style="background:var(--d1)"></i>1 level</span>
+        <span><i style="background:var(--d2)"></i>2 levels</span>
+        <span><i style="background:var(--d3)"></i>3+ levels</span>
+      </div>
+      <div class="hint">Bigger bubble = linked more often</div>
+    </div>
+
+    <div class="list-head">
+      <h2>All pages</h2>
+      <div class="tools">
+        <input id="filter" type="search" placeholder="Filter paths" aria-label="Filter pages">
+        <button type="button" id="sortFound" aria-pressed="true">In order found</button>
+        <button type="button" id="sortLinked" aria-pressed="false">Most linked</button>
+        <button type="button" id="csv" disabled>Download CSV</button>
+      </div>
+    </div>
+    <ul id="list" aria-live="polite"></ul>
+    <p class="note" id="note"></p>
+  </section>
+</main>
+
+<script>
+  const $ = (id) => document.getElementById(id)
+  const form = $('form'), urlInput = $('url'), goBtn = $('go'), message = $('message')
+  const results = $('results'), list = $('list'), note = $('note'), csvBtn = $('csv'), statsBox = $('stats')
+  const canvas = $('canvas'), map = $('map'), tip = $('tip'), ctx = canvas.getContext('2d')
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
+
+  let source = null, pages = {}, origin = '', startedAt = 0, ticker = null
+  let sortMode = 'found', filterText = '', hoverKey = null
+
+  const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+  const COLORS = [css('--d0'), css('--d1'), css('--d2'), css('--d3')]
+
+  /* ---------- helpers ---------- */
+  function normalizeInput(raw) {
+    let value = raw.trim()
+    if (!value) throw new Error('Enter a website address.')
+    if (!/^https?:\/\//i.test(value)) value = 'https://' + value
+    const u = new URL(value)
+    if (!u.hostname.includes('.') && u.hostname !== 'localhost') throw new Error('That doesn’t look like a website address.')
+    return u
+  }
+  function pathOf(key) { const i = key.indexOf('/'); return i === -1 ? '/' : key.slice(i) }
+  function depthOf(key) { return Math.min(3, pathOf(key).split('/').filter(Boolean).length) }
+  function elapsed() { return ((Date.now() - startedAt) / 1000).toFixed(1) + 's' }
+
+  /* ---------- bubble map ---------- */
+  let nodes = [], byKey = new Map(), W = 0, H = 0, dpr = 1, rafId = null
+
+  function resize() {
+    dpr = Math.min(2, window.devicePixelRatio || 1)
+    W = map.clientWidth; H = map.clientHeight
+    canvas.width = W * dpr; canvas.height = H * dpr
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+  }
+  window.addEventListener('resize', resize)
+
+  function syncNodes() {
+    const entries = Object.entries(pages)
+    const n = entries.length
+    const scale = n > 120 ? Math.max(0.45, Math.sqrt(120 / n)) : 1
+    for (const [key, count] of entries) {
+      let node = byKey.get(key)
+      if (!node) {
+        node = {
+          key, count, depth: depthOf(key),
+          x: W / 2 + (Math.random() - 0.5) * 80, y: H / 2 + (Math.random() - 0.5) * 80,
+          vx: 0, vy: 0, r: reduceMotion ? 1 : 0, tr: 0
+        }
+        byKey.set(key, node); nodes.push(node)
+      }
+      node.count = count
+      node.tr = Math.min(48, 9 + Math.sqrt(count) * 7) * scale
+      if (reduceMotion) node.r = node.tr
+    }
+    if (!rafId) rafId = requestAnimationFrame(frame)
+  }
+
+  function step() {
+    const cx = W / 2, cy = H / 2
+    for (const a of nodes) {
+      a.r += (a.tr - a.r) * 0.14
+      a.vx += (cx - a.x) * 0.0016
+      a.vy += (cy - a.y) * 0.0022
+    }
+    for (let i = 0; i < nodes.length; i++) {
+      const a = nodes[i]
+      for (let j = i + 1; j < nodes.length; j++) {
+        const b = nodes[j]
+        let dx = b.x - a.x, dy = b.y - a.y
+        let d = Math.hypot(dx, dy)
+        const min = a.r + b.r + 3
+        if (d < min) {
+          if (d === 0) { dx = Math.random() - 0.5; dy = Math.random() - 0.5; d = Math.hypot(dx, dy) }
+          const push = (min - d) / 2, nx = dx / d, ny = dy / d
+          a.x -= nx * push; a.y -= ny * push
+          b.x += nx * push; b.y += ny * push
+        }
+      }
+    }
+    for (const a of nodes) {
+      a.vx *= 0.82; a.vy *= 0.82
+      a.x += a.vx; a.y += a.vy
+      a.x = Math.max(a.r + 2, Math.min(W - a.r - 2, a.x))
+      a.y = Math.max(a.r + 2, Math.min(H - a.r - 2, a.y))
+    }
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H)
+    const glow = nodes.length < 150 && !reduceMotion
+    for (const a of nodes) {
+      const color = COLORS[a.depth]
+      ctx.beginPath()
+      ctx.arc(a.x, a.y, Math.max(0, a.r), 0, Math.PI * 2)
+      ctx.shadowColor = color; ctx.shadowBlur = glow ? 16 : 0
+      ctx.fillStyle = color; ctx.globalAlpha = a.key === hoverKey ? 1 : 0.86
+      ctx.fill()
+      ctx.shadowBlur = 0; ctx.globalAlpha = 1
+      if (a.key === hoverKey) { ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke() }
+      if (a.r > 17) {
+        ctx.fillStyle = '#170f2e'
+        ctx.font = `700 ${Math.min(18, a.r * 0.6)}px DM Sans, sans-serif`
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+        ctx.fillText(a.count, a.x, a.y + 1)
+      }
+    }
+  }
+
+  function frame() {
+    step(); draw()
+    rafId = nodes.length ? requestAnimationFrame(frame) : null
+  }
+
+  function resetMap() { nodes = []; byKey = new Map(); hoverKey = null; tip.style.display = 'none'; resize() }
+
+  function nodeAt(x, y) {
+    for (let i = nodes.length - 1; i >= 0; i--) {
+      const a = nodes[i]
+      if (Math.hypot(a.x - x, a.y - y) <= a.r) return a
+    }
+    return null
+  }
+  canvas.addEventListener('mousemove', (e) => {
+    const rect = canvas.getBoundingClientRect()
+    const x = e.clientX - rect.left, y = e.clientY - rect.top
+    const hit = nodeAt(x, y)
+    hoverKey = hit ? hit.key : null
+    markRows()
+    if (!hit) { tip.style.display = 'none'; return }
+    tip.innerHTML = ''
+    tip.append(pathOf(hit.key))
+    const b = document.createElement('b')
+    b.textContent = `Linked ${hit.count} time${hit.count === 1 ? '' : 's'}`
+    tip.append(b)
+    tip.style.display = 'block'
+    tip.style.left = Math.min(x + 14, W - tip.offsetWidth - 8) + 'px'
+    tip.style.top = Math.max(8, y - tip.offsetHeight - 10) + 'px'
+  })
+  canvas.addEventListener('mouseleave', () => { hoverKey = null; tip.style.display = 'none'; markRows() })
+
+  /* ---------- list + stats ---------- */
+  function markRows() {
+    for (const li of list.children) li.classList.toggle('hot', li.dataset.key === hoverKey)
+  }
+
+  function renderStats() {
+    const entries = Object.entries(pages)
+    $('sPages').textContent = entries.length
+    $('sLinks').textContent = entries.reduce((s, e) => s + e[1], 0)
+    $('sDepth').textContent = entries.reduce((m, e) => Math.max(m, pathOf(e[0]).split('/').filter(Boolean).length), 0)
+    $('sTime').textContent = elapsed()
+  }
+
+  function renderList() {
+    let entries = Object.entries(pages)
+    if (filterText) entries = entries.filter(([k]) => pathOf(k).toLowerCase().includes(filterText))
+    if (sortMode === 'linked') entries.sort((a, b) => b[1] - a[1])
+    const shown = entries.slice(0, 1000)
+    const max = Math.max(1, ...shown.map((e) => e[1]))
+    const frag = document.createDocumentFragment()
+
+    if (!shown.length) {
+      const li = document.createElement('li')
+      li.innerHTML = '<span class="empty"></span>'
+      li.style.display = 'block'
+      li.firstChild.textContent = Object.keys(pages).length ? 'No pages match that filter.' : 'Waiting for the first page…'
+      list.replaceChildren(li)
+      return
+    }
+    for (const [key, count] of shown) {
+      const color = COLORS[depthOf(key)]
+      const li = document.createElement('li'); li.dataset.key = key
+      const pip = document.createElement('span'); pip.className = 'pip'; pip.style.background = color
+      const p = document.createElement('span'); p.className = 'path'; p.textContent = pathOf(key); p.title = key
+      const track = document.createElement('span'); track.className = 'track'
+      const fill = document.createElement('span'); fill.className = 'fill'
+      fill.style.width = (count / max * 100) + '%'; fill.style.background = color
+      track.append(fill)
+      const c = document.createElement('span'); c.className = 'count'; c.textContent = count
+      li.append(pip, p, track, c)
+      li.addEventListener('mouseenter', () => { hoverKey = key; markRows() })
+      li.addEventListener('mouseleave', () => { hoverKey = null; markRows() })
+      frag.append(li)
+    }
+    list.replaceChildren(frag)
+    note.textContent = entries.length > shown.length ? `Showing the first ${shown.length} of ${entries.length} pages.` : ''
+  }
+
+  function refresh() { renderStats(); renderList(); syncNodes() }
+
+  /* ---------- crawl control ---------- */
+  function setRunning(running) {
+    goBtn.textContent = running ? 'Stop crawl' : 'Start crawl'
+    goBtn.classList.toggle('stop', running)
+    goBtn.dataset.mode = running ? 'stop' : 'start'
+    statsBox.classList.toggle('running', running)
+  }
+
+  function finish(capped) {
+    clearInterval(ticker); ticker = null
+    if (source) { source.close(); source = null }
+    setRunning(false)
+    renderStats()
+    csvBtn.disabled = !Object.keys(pages).length
+    if (capped) note.textContent = 'Stopped at 500 pages. Crawl a smaller site or raise MAX_PAGES in server.js.'
+  }
+
+  function start(target) {
+    pages = {}; origin = target.origin; startedAt = Date.now()
+    message.textContent = ''; note.textContent = ''
+    csvBtn.disabled = true; results.hidden = false
+    resetMap(); refresh(); setRunning(true)
+    ticker = setInterval(() => { $('sTime').textContent = elapsed() }, 200)
+
+    source = new EventSource('/api/crawl?url=' + encodeURIComponent(target.href))
+    source.addEventListener('progress', (e) => { pages = JSON.parse(e.data); refresh() })
+    source.addEventListener('done', (e) => {
+      const data = JSON.parse(e.data)
+      pages = data.pages; refresh(); finish(data.capped)
+    })
+    source.addEventListener('failure', (e) => {
+      message.textContent = 'The crawl failed: ' + JSON.parse(e.data).message
+      finish()
+    })
+    source.onerror = () => {
+      if (source && source.readyState === EventSource.CLOSED) {
+        message.textContent = 'Lost connection to the server. Check that it is still running.'
+        finish()
+      }
+    }
+  }
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault()
+    if (goBtn.dataset.mode === 'stop') { finish(); return }
+    try { start(normalizeInput(urlInput.value)) }
+    catch (err) { message.textContent = err.message }
+  })
+
+  /* ---------- list tools ---------- */
+  function setSort(mode) {
+    sortMode = mode
+    $('sortFound').setAttribute('aria-pressed', mode === 'found')
+    $('sortLinked').setAttribute('aria-pressed', mode === 'linked')
+    renderList()
+  }
+  $('sortFound').addEventListener('click', () => setSort('found'))
+  $('sortLinked').addEventListener('click', () => setSort('linked'))
+  $('filter').addEventListener('input', (e) => { filterText = e.target.value.trim().toLowerCase(); renderList() })
+
+  csvBtn.addEventListener('click', () => {
+    const q = (s) => '"' + String(s).replace(/"/g, '""') + '"'
+    const rows = ['page,times_linked', ...Object.entries(pages).map(([k, n]) => `${q(origin + pathOf(k))},${n}`)]
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(new Blob([rows.join('\n')], { type: 'text/csv' }))
+    a.download = 'crawl-results.csv'
+    a.click()
+    URL.revokeObjectURL(a.href)
+  })
+</script>
+</body>
+</html>
