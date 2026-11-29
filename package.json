@@ -1,0 +1,20 @@
+{
+  "name": "web_crawler",
+  "version": "1.0.0",
+  "description": "",
+  "main": "main.js",
+  
+
+  "scripts": {
+  "test": "jest",
+  "start": "node --no-warnings main.js"
+},
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "jest": "^30.5.2"
+  },
+  "dependencies": {
+    "jsdom": "^24.1.3"
+  }
+}
