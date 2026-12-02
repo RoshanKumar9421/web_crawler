@@ -46,7 +46,7 @@
   }
   .lede { color: var(--muted); max-width: 54ch; margin: 0 0 30px; font-size: 1.05rem; }
 
-  
+  /* ---------- input ---------- */
   form {
     display: flex; gap: 8px; padding: 8px;
     background: var(--panel); border: 1.5px solid var(--line); border-radius: 18px;
@@ -57,6 +57,15 @@
     color: var(--ink); font-family: var(--mono); font-size: 1.05rem; padding: 0 14px; height: 52px;
   }
   .field::placeholder { color: #6d63a0; }
+  .depth {
+    display: flex; align-items: center; gap: 8px; padding: 0 6px 0 12px;
+    color: var(--muted); font-size: .9rem; white-space: nowrap;
+    border-left: 1.5px solid var(--line);
+  }
+  .depth select {
+    background: var(--panel-2); color: var(--ink); border: 1.5px solid var(--line);
+    border-radius: 10px; height: 38px; padding: 0 10px; font-family: var(--body); font-size: .95rem; cursor: pointer;
+  }
   .go {
     font-family: var(--display); font-weight: 600; font-size: .95rem; cursor: pointer;
     height: 52px; padding: 0 28px; border: 0; border-radius: 12px;
@@ -70,7 +79,7 @@
 
   .message { margin: 12px 4px 0; color: var(--danger); min-height: 1.5em; }
 
-  
+  /* ---------- results ---------- */
   .results { margin-top: 28px; }
   .results[hidden] { display: none; }
 
@@ -131,6 +140,7 @@
 
   @media (max-width: 640px) {
     form { flex-direction: column; }
+    .depth { border-left: 0; padding: 0 8px; justify-content: space-between; }
     .stats { grid-template-columns: repeat(2, 1fr); }
     .map { height: 360px; }
     li { grid-template-columns: 12px minmax(0, 1fr) 44px; }
@@ -147,7 +157,16 @@
 
   <form id="form" novalidate>
     <input class="field" id="url" type="text" inputmode="url" autocomplete="off" spellcheck="false"
-           placeholder="https://wagslane.dev" aria-label="Website address" autofocus>
+           placeholder="https://roshan9421.vercel.app" aria-label="Website address" autofocus>
+    <label class="depth">Depth
+      <select id="depth" aria-label="How many clicks deep to crawl">
+        <option value="1">1 click</option>
+        <option value="2" selected>2 clicks</option>
+        <option value="3">3 clicks</option>
+        <option value="4">4 clicks</option>
+        <option value="5">5 clicks</option>
+      </select>
+    </label>
     <button class="go" id="go" type="submit">Start crawl</button>
   </form>
   <p class="message" id="message" role="alert"></p>
@@ -199,7 +218,7 @@
   const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim()
   const COLORS = [css('--d0'), css('--d1'), css('--d2'), css('--d3')]
 
-  
+  /* ---------- helpers ---------- */
   function normalizeInput(raw) {
     let value = raw.trim()
     if (!value) throw new Error('Enter a website address.')
@@ -212,7 +231,7 @@
   function depthOf(key) { return Math.min(3, pathOf(key).split('/').filter(Boolean).length) }
   function elapsed() { return ((Date.now() - startedAt) / 1000).toFixed(1) + 's' }
 
-  
+  /* ---------- bubble map ---------- */
   let nodes = [], byKey = new Map(), W = 0, H = 0, dpr = 1, rafId = null
 
   function resize() {
@@ -391,7 +410,8 @@
     setRunning(false)
     renderStats()
     csvBtn.disabled = !Object.keys(pages).length
-    if (capped) note.textContent = 'Stopped at 500 pages. Crawl a smaller site or raise MAX_PAGES in server.js.'
+    if (capped) note.textContent = 'Stopped at 500 pages. Lower the depth, or raise MAX_PAGES in server.js.'
+    else if (source === null && !message.textContent) note.textContent = note.textContent || 'Depth is how many clicks away from the start page the crawler goes. Raise it to find more pages.'
   }
 
   function start(target) {
@@ -401,7 +421,7 @@
     resetMap(); refresh(); setRunning(true)
     ticker = setInterval(() => { $('sTime').textContent = elapsed() }, 200)
 
-    source = new EventSource('/api/crawl?url=' + encodeURIComponent(target.href))
+    source = new EventSource('/api/crawl?url=' + encodeURIComponent(target.href) + '&depth=' + $('depth').value)
     source.addEventListener('progress', (e) => { pages = JSON.parse(e.data); refresh() })
     source.addEventListener('done', (e) => {
       const data = JSON.parse(e.data)
@@ -426,7 +446,7 @@
     catch (err) { message.textContent = err.message }
   })
 
- 
+  /* ---------- list tools ---------- */
   function setSort(mode) {
     sortMode = mode
     $('sortFound').setAttribute('aria-pressed', mode === 'found')

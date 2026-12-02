@@ -19,7 +19,7 @@ test('sortPages 2 pages',()=>{
 test('sortPages 5 pages',()=>{
     const input ={
         'https://roshan9421.vercel.app/path':1,
-        'https://wagslen.dev':3,
+        'https://roshan9421.vercel.app':3,
         'https://roshan9421.vercel.app/path2':5,
         'https://roshan9421.vercel.app/path3':2,
          'https://roshan9421.vercel.app/path4':9
