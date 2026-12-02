@@ -46,7 +46,7 @@
   }
   .lede { color: var(--muted); max-width: 54ch; margin: 0 0 30px; font-size: 1.05rem; }
 
-  /* ---------- input ---------- */
+  
   form {
     display: flex; gap: 8px; padding: 8px;
     background: var(--panel); border: 1.5px solid var(--line); border-radius: 18px;
@@ -70,7 +70,7 @@
 
   .message { margin: 12px 4px 0; color: var(--danger); min-height: 1.5em; }
 
-  /* ---------- results ---------- */
+  
   .results { margin-top: 28px; }
   .results[hidden] { display: none; }
 
@@ -199,7 +199,7 @@
   const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim()
   const COLORS = [css('--d0'), css('--d1'), css('--d2'), css('--d3')]
 
-  /* ---------- helpers ---------- */
+  
   function normalizeInput(raw) {
     let value = raw.trim()
     if (!value) throw new Error('Enter a website address.')
@@ -212,7 +212,7 @@
   function depthOf(key) { return Math.min(3, pathOf(key).split('/').filter(Boolean).length) }
   function elapsed() { return ((Date.now() - startedAt) / 1000).toFixed(1) + 's' }
 
-  /* ---------- bubble map ---------- */
+  
   let nodes = [], byKey = new Map(), W = 0, H = 0, dpr = 1, rafId = null
 
   function resize() {
@@ -426,7 +426,7 @@
     catch (err) { message.textContent = err.message }
   })
 
-  /* ---------- list tools ---------- */
+ 
   function setSort(mode) {
     sortMode = mode
     $('sortFound').setAttribute('aria-pressed', mode === 'found')

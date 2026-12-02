@@ -4,11 +4,11 @@ const { crawlPage } = require('./crawl.js')
 
 const app = express()
 const PORT = process.env.PORT || 3000
-const MAX_PAGES = 500 // safety cap so a huge site can't run forever
+const MAX_PAGES = 500 
 
 app.use(express.static(path.join(__dirname, 'public')))
 
-// The browser opens this endpoint with EventSource and gets live updates.
+
 app.get('/api/crawl', async (req, res) => {
   let target
   try {
@@ -27,7 +27,7 @@ app.get('/api/crawl', async (req, res) => {
 
   const pages = {}
   let closed = false
-  res.on('close', () => { closed = true }) // user pressed Stop or closed the tab
+  res.on('close', () => { closed = true }) 
 
   const send = (event, data) => {
     if (!closed) res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`)
